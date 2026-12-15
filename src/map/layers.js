@@ -56,10 +56,29 @@ export function laenderLayer(laender, { dimmed, selectedId, hoveredId }) {
     });
 }
 
-// Names of the Länder; the open Land's name is hidden so it doesn't sit on its Kreise.
-export function laenderLabelsLayer(laender, openLandId) {
+// Inside a Land with Regierungsbezirke, once a Bezirk is open: all Bezirke of the Land in a light
+// neutral, between the Länder and the Kreise, so a click on a neighbouring Bezirk goes there.
+export function bezirkeBaseLayer(bezirke, hoveredId) {
+    if (!bezirke) return null;
+    return new GeoJsonLayer({
+        id: 'bezirke-base',
+        data: bezirke,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthUnits: 'pixels',
+        getFillColor: d => (d.properties.id === hoveredId ? [210, 216, 228, 230] : [228, 231, 238, 220]),
+        getLineColor: [255, 255, 255, 230],
+        getLineWidth: 2,
+        updateTriggers: { getFillColor: [hoveredId] },
+    });
+}
+
+// Names of the Länder (or of the Bezirke around the open one); the open one's name is hidden
+// so it doesn't sit on its Kreise.
+export function laenderLabelsLayer(laender, openLandId, id = 'laender-labels') {
     return new TextLayer({
-        id: 'laender-labels',
+        id,
         data: laender,
         getPosition: d => d.centroid,
         getText: d => d.properties.name,

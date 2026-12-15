@@ -12,6 +12,7 @@ import { selectionFromHash, selectionReducer, selectionToHash } from '../map/sel
 import {
     areaLabelsLayer,
     areasLayer,
+    bezirkeBaseLayer,
     boundaryGlowLayers,
     cityPointsLayer,
     laenderLabelsLayer,
@@ -234,6 +235,14 @@ const GermanyMap = () => {
         () => data.laender && laenderLabelsLayer(data.laender, dimmed ? landId : null),
         [data.laender, dimmed, landId]
     );
+    // With a Bezirk open, its neighbours in the same Land stay on the map and clickable.
+    const bezirke = levelOf(areaParent) === 'bezirk' ? childrenOf(landId) : null;
+    const hoveredBezirk = levelOf(hoveredId) === 'bezirk' ? hoveredId : null;
+    const bezirkLayer = useMemo(() => bezirkeBaseLayer(bezirke, hoveredBezirk), [bezirke, hoveredBezirk]);
+    const bezirkLabels = useMemo(
+        () => bezirke && laenderLabelsLayer(bezirke, areaParent, 'bezirke-labels'),
+        [bezirke, areaParent]
+    );
     const hoveredArea = areas.some(a => a.properties.id === hoveredId) ? hoveredId : null;
     const areaLayer = useMemo(() => areasLayer(areas, selectedAreaId, hoveredArea), [areas, selectedAreaId, hoveredArea]);
     const areaNames = useMemo(() => areaLabelsLayer(areas, selectedAreaId), [areas, selectedAreaId]);
@@ -244,11 +253,11 @@ const GermanyMap = () => {
     );
     const [beforeId, setBeforeId] = useState(null);
     const layers = useMemo(() => {
-        const under = [...glowLayers, landLayer, areaLayer].filter(Boolean)
+        const under = [...glowLayers, landLayer, bezirkLayer, areaLayer].filter(Boolean)
             .map(l => (beforeId ? l.clone({ beforeId }) : l));
-        const over = [landLabels, citiesLayer, areaNames].filter(Boolean);
+        const over = [landLabels, bezirkLabels, citiesLayer, areaNames].filter(Boolean);
         return [...under, ...over];
-    }, [glowLayers, landLayer, areaLayer, landLabels, citiesLayer, areaNames, beforeId]);
+    }, [glowLayers, landLayer, bezirkLayer, areaLayer, landLabels, bezirkLabels, citiesLayer, areaNames, beforeId]);
 
     // The camera follows the selection: fly to every new target after the first one.
     const mapRef = useRef(null);
