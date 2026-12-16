@@ -4,6 +4,7 @@ import { Map as MapView, useControl } from '@vis.gl/react-maplibre';
 import SidePanel from './SidePanel';
 import LegalModal from './LegalModal';
 import MapLegend from './MapLegend';
+import CityList from './CityList';
 import { rankTable } from '../map/places';
 import { formatArea, formatDensity, formatPeople, formatUrban } from '../map/format';
 import { MAX_ZOOM, MIN_ZOOM, boundsOf, viewStateFor } from '../map/camera';
@@ -75,12 +76,17 @@ function useWindowSize() {
     return size;
 }
 
-// Space around the fitted area: keep it clear of the panel.
-function cameraPadding({ width, height }) {
+// Space around the fitted area: keep it clear of the panel and, once something is open, of the
+// town list at the top left.
+const CITY_LIST_WIDTH = 300;
+
+function cameraPadding({ width, height }, withCityList) {
     if (width <= MOBILE_BREAKPOINT) {
         return { top: 20, left: 20, right: 20, bottom: Math.round(height * 0.45) + 20 };
     }
-    return { top: 40, left: 40, bottom: 40, right: Math.min(PANEL_WIDTH, width / 2) + 40 };
+    const right = Math.min(PANEL_WIDTH, width / 2) + 40;
+    const left = withCityList ? Math.min(CITY_LIST_WIDTH, (width - right) / 3) + 40 : 40;
+    return { top: 40, left, bottom: 40, right };
 }
 
 const TOOLTIP_TITLES = { land: 'Bundesland', bezirk: 'Regierungsbezirk' };
@@ -102,6 +108,7 @@ function MapTooltip({ info }) {
 }
 
 const EMPTY = [];
+const TOWN_TYPES = new Set(['Stadt', 'Große Kreisstadt']);
 
 const GermanyMap = () => {
     const data = useGermanyData();
@@ -187,6 +194,29 @@ const GermanyMap = () => {
     const areas = areaParent ? childrenOf(areaParent) : EMPTY;
     const selectedAreaId = path.find(n => n.properties.parent === areaParent)?.properties.id ?? null;
 
+    // Towns of the open Land, Bezirk or Landkreis (for a Gemeinde: of its Kreis) for the list at
+    // the top left: kreisfreie Städte, Gemeinden with town rights, and Berlin and Hamburg
+    // themselves. A kreisfreie Stadt is one town, so it keeps the list of its Bezirk or Land.
+    const scope = kreis?.properties.kind === 'stadt' ? nodeOf(kreis.properties.parent) : kreis ?? current;
+    const towns = useMemo(() => {
+        if (!scope) return null;
+        const prefix = scope.properties.id;
+        const kreisName = (g) => nodes.get(g.properties.parent)?.properties.name;
+        const list = [];
+        if (scope.properties.level === 'land' && childrenOf(prefix).length === 0) {
+            list.push({ ...scope.properties, label: 'Stadtstaat' });
+        }
+        for (const n of nodes.values()) {
+            const p = n.properties;
+            if (p.level === 'kreis' && p.kind === 'stadt' && p.id.startsWith(prefix)) list.push({ ...p, label: p.bez });
+        }
+        for (const g of landGemeinden) {
+            const p = g.properties;
+            if (TOWN_TYPES.has(p.type) && p.id.startsWith(prefix)) list.push({ ...p, label: p.type, kreis: kreisName(g) });
+        }
+        return list.sort((a, b) => b.population - a.population);
+    }, [scope, nodes, childrenOf, landGemeinden]);
+
     // Gemeinde points: of the selected Landkreis (or the Kreis of the selected Gemeinde), else of
     // the open Bezirk. A kreisfreie Stadt has none, so the Gemeinden of its Bezirk stay visible.
     // A whole Land shows none: up to 2,300 points (Rheinland-Pfalz) hide its Kreise.
@@ -203,7 +233,7 @@ const GermanyMap = () => {
     const viewState = useMemo(() => {
         const features = focus ? [focus] : data.laender;
         if (!features) return null;
-        return viewStateFor(boundsOf(features), { ...windowSize, padding: cameraPadding(windowSize) });
+        return viewStateFor(boundsOf(features), { ...windowSize, padding: cameraPadding(windowSize, Boolean(focus)) });
     }, [focus, data.laender, windowSize]);
 
     // Ranks for the "Platz … von …" line of the card.
@@ -331,6 +361,17 @@ const GermanyMap = () => {
             {showTooltip && <MapTooltip info={mapHover} />}
             {legal && <LegalModal tab={legal} onTab={setLegal} onClose={() => setLegal(null)} />}
             <MapLegend showCities={visibleCities.length > 0} />
+            {towns && (
+                <CityList
+                    scopeName={scope.properties.name}
+                    cities={towns}
+                    loading={!gemeinden[landId]}
+                    selectedId={selectedId}
+                    hoveredId={hoveredId}
+                    onSelect={(id) => { setListHover(null); dispatch({ type: 'select', id }); }}
+                    onHover={(id) => setListHover(id && { key: id })}
+                />
+            )}
             <SidePanel
                 laender={data.laender}
                 path={path}
