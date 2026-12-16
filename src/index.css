@@ -355,3 +355,77 @@ body {
   .legal-backdrop { padding: 0; align-items: stretch; }
   .legal-dialog { max-width: none; border-radius: 0; }
 }
+
+/* Largest towns of the open Land, Bezirk or Kreis, top left over the map. */
+.city-list {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 300px;
+  max-height: calc(100vh - 260px);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  font-size: 12px;
+  color: #1f2937;
+}
+.city-list.collapsed { padding-bottom: 8px; }
+.city-list-toggle {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #253494;
+}
+.city-list-toggle .count { margin-left: 6px; font-weight: 400; color: #6b7280; }
+.threshold {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+.threshold button {
+  padding: 2px 6px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #374151;
+}
+.threshold button.active { background: #253494; border-color: #253494; color: #fff; }
+.threshold input {
+  width: 74px;
+  padding: 2px 6px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.city-list ol { overflow-y: auto; min-height: 0; margin: 0 -4px; }
+.city-list li button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 4px;
+  border-radius: 4px;
+  text-align: left;
+}
+.city-list li button.hovered { background: #fef3c7; }
+.city-list li button.selected { background: #fde2c8; font-weight: 600; }
+.city-list .rank { width: 22px; flex: none; text-align: right; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.city-list .city-name { flex: 1; min-width: 0; }
+.city-list .city-sub { display: block; font-size: 10px; color: #6b7280; font-weight: 400; }
+.city-list .city-pop { flex: none; font-variant-numeric: tabular-nums; }
+.city-list .empty { margin-top: 4px; color: #6b7280; }
+.city-list .csv { margin-top: 6px; align-self: flex-start; font-size: 11px; color: #253494; text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .city-list {
+    left: auto;
+    right: 12px;
+    top: 12px;
+    width: min(300px, calc(100vw - 150px));
+    max-height: 40vh;
+  }
+}
